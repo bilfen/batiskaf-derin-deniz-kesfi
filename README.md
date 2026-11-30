@@ -2,9 +2,9 @@
 
 2. sınıf **Coding · Dijital Batiskaf Tasarımı** haftası için 3B keşif oyunu.
 Öğrenci bir batiskafı kullanır, okyanusun en derin noktasına (11.000 m) kadar
-iner; derinlere indikçe artan karanlıkla ve basınçla baş eder. Sensörle canlıları
-bulur, ışığıyla aydınlatır, robot koluyla örnek alır; her canlıda dersin mini
-sorusuyla bilgisini pekiştirir.
+iner; derinlere indikçe artan karanlıkla ve basınçla baş eder. Radar ve hedef oku
+canlıyı gösterir; tek tuşla (BOŞLUK) ışık yanar, sensör tarar, robot kolu örnek
+alır ve ders planının mini sorusu gelir.
 
 ## Neler var?
 
@@ -27,12 +27,13 @@ yerleşimden alındı: sitedeki her canlının konumu ölçülüp derinliğe çe
 - **Basınç:** Her 10 metrede basınç yaklaşık 1 atmosfer artar. Gövde sınırının
   (9.000 m) altında gövde dayanımı yavaşça düşer ve uyarı gelir; gövde kendini
   onarır, oyuncu hiçbir zaman yüzeye geri atılmaz.
-- **Karanlık:** 200 metreden sonra güneş ışığı kalmaz. Işık (F) ve canlıların
-  biyolüminesans ışığı tek kaynaktır.
-- **Sensör (Q):** Yakındaki canlıları etiketler, radarda ve hedef panelinde
-  mesafe + yön gösterir.
-- **Robot kolu (R):** Menzildeki canlıya uzanıp örnek alır; örnek alınınca mini
-  soru gelir. Karanlıkta veya menzil dışında kol boşa uzanır.
+- **Tek tuş (BOŞLUK):** Işık ve sensör hep açık; radarda ve hedef panelinde
+  yakındaki canlı, mesafesi ve yönü görünür. BOŞLUK’a basınca ışık yanar, sensör
+  tarar ve menzildeki canlıdan robot koluyla örnek alınır; mini soru gelir.
+- **Karanlık:** 200 metreden sonra güneş ışığı kalmaz; projektör o yüzden hep açık.
+- **Sorular:** 2. sınıf “Dijital Batiskaf Tasarımı” ders planından: batiskafın
+  görevi, küre kabin, çelik gövde, basınç, sensör, projektör, safra ve
+  Challenger Deep keşfi.
 - **İlerleme:** Bir bölgedeki tüm canlılar kaydedilince gövde güçlenir ve basınç
   uyarı derinliği bir adım derinleşir.
 - **Keşif defteri:** 15 canlının adı, derinliği ve kısa bilgisi; 24 bölüm sonunda
@@ -42,8 +43,8 @@ yerleşimden alındı: sitedeki her canlının konumu ölçülüp derinliğe çe
 ## Kullanım
 
 - `W` `S` · yüksel / derine in &nbsp;·&nbsp; `A` `D` · sağa / sola
-- `Q` · sensör &nbsp;·&nbsp; `F` · ışık &nbsp;·&nbsp; `R` · robot kolu
-- Ekrandaki ok ve aksiyon düğmeleri de çalışır.
+- `BOŞLUK` · incele: ışık + sensör + robot kolu (tek tuş)
+- Ekrandaki ok ve “İncele · örnek al” düğmesi de çalışır.
 
 ## Geliştirme
 

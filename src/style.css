@@ -471,6 +471,8 @@ button { font-family: inherit; cursor: pointer; }
 .aksiyon.acik { background: linear-gradient(180deg, rgba(92, 225, 255, 0.55), rgba(24, 96, 126, 0.95)); border-color: #b6f7ff; }
 .aksiyon.vurgu { border-color: rgba(255, 224, 102, 0.75); background: linear-gradient(180deg, rgba(255, 166, 77, 0.5), rgba(140, 62, 12, 0.75)); }
 .aksiyon.vurgu b { background: rgba(255, 224, 102, 0.3); color: var(--sari); }
+.aksiyon.buyuk { padding: 10px 24px; gap: 10px; font-size: 12.5px; }
+.aksiyon.buyuk b { font-size: 9.5px; padding: 3px 9px; }
 
 .klavye {
   display: flex;
@@ -872,6 +874,7 @@ button { font-family: inherit; cursor: pointer; }
   .bakis-grup span { display: none; }
   .aksiyon { padding: 8px 10px; }
   .aksiyon span { display: none; }
+  .aksiyon.buyuk span { display: inline; }
   .tus { width: 32px; height: 30px; }
   .modal { padding: 22px 18px; }
   #toast { bottom: 96px; }
