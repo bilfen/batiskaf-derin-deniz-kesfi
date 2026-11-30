@@ -9,23 +9,23 @@
 
 export const BOLGELER = [
   {
-    no: 1, ad: 'Güneş Işığı', derin: [0, 200], renk: '#4fd8ff', su: '#1d7ea1',
+    no: 1, ad: 'Güneş Işığı', derin: [0, 200], renk: '#4fd8ff', su: '#28b0d4',
     gorev: 'Güneş ışığının ulaştığı üst katman. Buradaki canlıları tara ve keşif defterine yaz.',
   },
   {
-    no: 2, ad: 'Alacakaranlık', derin: [200, 1000], renk: '#3fa8d8', su: '#0d4059',
+    no: 2, ad: 'Alacakaranlık', derin: [200, 1000], renk: '#3fa8d8', su: '#13678c',
     gorev: 'Işık azalmaya başladı. 200 metreden sonra güneş ışığı ulaşmaz; projektörünü kullan.',
   },
   {
-    no: 3, ad: 'Gece Yarısı', derin: [1000, 4000], renk: '#6f8dff', su: '#04182a',
+    no: 3, ad: 'Gece Yarısı', derin: [1000, 4000], renk: '#6f8dff', su: '#0c2a52',
     gorev: 'Burada güneş ışığı yok. Canlılar kendi ışıklarını üretir; sonarla yön bul.',
   },
   {
-    no: 4, ad: 'Abisal', derin: [4000, 6000], renk: '#a97bff', su: '#020d16',
+    no: 4, ad: 'Abisal', derin: [4000, 6000], renk: '#a97bff', su: '#1a1238',
     gorev: 'Sıcaklık neredeyse donma noktasında, basınç çok yüksek. Gövde dayanımını izle.',
   },
   {
-    no: 5, ad: 'Hadal Derinliği', derin: [6000, 11000], renk: '#ffd166', su: '#01060b',
+    no: 5, ad: 'Hadal Derinliği', derin: [6000, 11000], renk: '#ffd166', su: '#120c2c',
     gorev: 'Okyanusun en derin çukurları. Aya giden insan sayısı buraya gidenlerden daha fazla.',
   },
 ];

@@ -74,10 +74,10 @@ function ortamDokusu() {
   c.width = 512; c.height = 256;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, '#d6f2ff');
-  g.addColorStop(0.32, '#57b3d4');
-  g.addColorStop(0.66, '#0e4260');
-  g.addColorStop(1, '#02080f');
+  g.addColorStop(0, '#f2ffff');
+  g.addColorStop(0.3, '#7fd8ee');
+  g.addColorStop(0.62, '#1e7ba0');
+  g.addColorStop(1, '#07223a');
   x.fillStyle = g;
   x.fillRect(0, 0, 512, 256);
   for (let i = 0; i < 26; i++) {
@@ -915,7 +915,7 @@ export function dunyaKur(kap) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.98;
+  renderer.toneMappingExposure = 1.08;
   kap.appendChild(renderer.domElement);
 
   const etiketKat = new CSS2DRenderer();
@@ -923,7 +923,7 @@ export function dunyaKur(kap) {
   kap.appendChild(etiketKat.domElement);
 
   const sahne = new THREE.Scene();
-  const suRengi = new THREE.Color(0x1d7ea1);
+  const suRengi = new THREE.Color(0x28b0d4);
   sahne.background = suRengi.clone();
   sahne.fog = new THREE.FogExp2(suRengi.clone(), 0.014);
 
@@ -937,26 +937,26 @@ export function dunyaKur(kap) {
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(sahne, kamera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.5, 0.75, 0.82);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.7, 0.88);
   composer.addPass(bloom);
 
   /* ------------------------------------------------------------------ ışıklar */
-  const gunes = new THREE.DirectionalLight(0xbfe9ff, ISIK.gunes);
+  const gunes = new THREE.DirectionalLight(0xd8f7ff, ISIK.gunes);
   gunes.position.set(8, 40, 18);
   sahne.add(gunes);
 
-  const gokyuzu = new THREE.HemisphereLight(0x8fd8ff, 0x03121c, ISIK.gokyuzuTaban + ISIK.gokyuzuEk);
+  const gokyuzu = new THREE.HemisphereLight(0xa8ecff, 0x0a3050, ISIK.gokyuzuTaban + ISIK.gokyuzuEk);
   sahne.add(gokyuzu);
 
-  const derinIsik = new THREE.PointLight(0x2f7fd8, ISIK.derin, 120, 2);
+  const derinIsik = new THREE.PointLight(0x4aa0f0, ISIK.derin * 1.3, 130, 2);
   derinIsik.position.set(0, -120, 10);
   sahne.add(derinIsik);
 
   /* ---------------------------------------------------------------- su zemini */
   const arkaMal = new THREE.ShaderMaterial({
     uniforms: {
-      uUst: { value: new THREE.Color(0x2a9dc4) },
-      uAlt: { value: new THREE.Color(0x01050a) },
+      uUst: { value: new THREE.Color(0x4acbea) },
+      uAlt: { value: new THREE.Color(0x061a2c) },
       uZaman: { value: 0 },
     },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -970,7 +970,7 @@ export function dunyaKur(kap) {
         vec3 renk = mix(uAlt, uUst, pow(k, 1.6));
         float dalga = sin((vUv.y * 26.0) + uZaman * 0.22) * 0.5 + 0.5;
         float dalga2 = sin((vUv.x * 18.0) - uZaman * 0.16) * 0.5 + 0.5;
-        renk += vec3(0.02, 0.07, 0.10) * dalga * dalga2 * smoothstep(0.35, 1.0, vUv.y);
+        renk += vec3(0.06, 0.18, 0.22) * dalga * dalga2 * smoothstep(0.35, 1.0, vUv.y);
         gl_FragColor = vec4(renk, 1.0);
       }
     `,
@@ -989,8 +989,8 @@ export function dunyaKur(kap) {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(10 + rnd() * 10, 150),
       new THREE.MeshBasicMaterial({
-        map: huzmeDok, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending,
-        depthWrite: false, side: THREE.DoubleSide, color: 0xbfefff,
+        map: huzmeDok, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending,
+        depthWrite: false, side: THREE.DoubleSide, color: 0xd6f7ff,
       })
     );
     // Işık hüzmeleri dört bir yana dağılır; hangi yöne bakarsan bak su derinliği hissedilir.
@@ -1036,7 +1036,7 @@ export function dunyaKur(kap) {
   }
   tabanGeo.computeVertexNormals();
   const taban = new THREE.Mesh(tabanGeo, new THREE.MeshStandardMaterial({
-    map: kumDokusu(), color: 0x8a949a, roughness: 0.96, metalness: 0.05,
+    map: kumDokusu(), color: 0xa8bcc6, roughness: 0.96, metalness: 0.05,
   }));
   taban.rotation.x = -Math.PI / 2;
   taban.position.y = -266;
@@ -1078,7 +1078,7 @@ export function dunyaKur(kap) {
 
   /* ----------------------------------------------------------------- deniz çayırı */
   const yaprakGeo = new THREE.ConeGeometry(0.18, 3.4, 5);
-  const yaprakMal = new THREE.MeshStandardMaterial({ color: 0x2f6b4d, roughness: 0.85, side: THREE.DoubleSide });
+  const yaprakMal = new THREE.MeshStandardMaterial({ color: 0x3cc47a, roughness: 0.85, side: THREE.DoubleSide });
   const yapraklar = new THREE.InstancedMesh(yaprakGeo, yaprakMal, 220);
   for (let i = 0; i < 220; i++) {
     const x = (rnd() - 0.5) * 90;
@@ -1092,6 +1092,32 @@ export function dunyaKur(kap) {
     yapraklar.setMatrixAt(i, m4);
   }
   sahne.add(yapraklar);
+
+  /* ------------------------------------------------------------------ mercanlar */
+  // Her yöne serpiştirilmiş rengarenk mercanlar: 360° dönüşte sahne cıvıl cıvıl kalsın.
+  const mercanGeo = new THREE.ConeGeometry(0.42, 2.8, 6, 1);
+  const mercanMal = new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 0.5, metalness: 0.05, emissive: 0xffffff, emissiveIntensity: 0.1,
+  });
+  const mercanSayisi = 170;
+  const mercanlar = new THREE.InstancedMesh(mercanGeo, mercanMal, mercanSayisi);
+  const mercanRenkleri = [0xff6fae, 0xffa347, 0xffe066, 0x8b5cf6, 0x34d399, 0xff5d5d, 0x5ce1ff, 0xb6f36b];
+  const mercanRenk = new THREE.Color();
+  for (let i = 0; i < mercanSayisi; i++) {
+    const aci = rnd() * Math.PI * 2;
+    const uzaklik = 15 + rnd() * 36;
+    const y = -5 - rnd() * 252;
+    const s = 0.8 + rnd() * 2;
+    v3.set(Math.cos(aci) * uzaklik, y, Math.sin(aci) * uzaklik);
+    q.setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.5, rnd() * 3, (rnd() - 0.5) * 0.5));
+    s3.set(s, s * (0.9 + rnd() * 1.1), s);
+    m4.compose(v3, q, s3);
+    mercanlar.setMatrixAt(i, m4);
+    mercanRenk.set(mercanRenkleri[Math.floor(rnd() * mercanRenkleri.length)]);
+    mercanlar.setColorAt(i, mercanRenk);
+  }
+  if (mercanlar.instanceColor) mercanlar.instanceColor.needsUpdate = true;
+  sahne.add(mercanlar);
 
   /* -------------------------------------------------------------------- batiskaf */
   const batiskaf = batiskafYap();
