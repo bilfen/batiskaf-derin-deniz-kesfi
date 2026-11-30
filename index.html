@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0a4a66" />
   <title>Batiskaf · Derin Deniz Keşfi</title>
-  <script type="module" crossorigin src="./assets/index-Zr3xh91o.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Dc1XMr_I.css">
+  <script type="module" crossorigin src="./assets/index-BKAng0s6.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BPYPsVw0.css">
 </head>
 <body>
   <div id="sahne"></div>
@@ -23,7 +23,7 @@
 
     <div class="bolge-bilgi">
       <span id="bolge-rozet">BÖLGE 1</span>
-      <b id="bolge-ad">Güneşli Su</b>
+      <b id="bolge-ad">Güneş Işığı</b>
       <i id="bolge-derin">0 – 200 m</i>
     </div>
 
@@ -48,15 +48,20 @@
       <div class="bar yesil"><i id="govde-bar"></i></div>
     </div>
     <div class="gosterge">
-      <div class="g-ust"><span>🔆 PROJEKTÖR ENERJİSİ</span><b id="enerji-yazi">100%</b></div>
+      <div class="g-ust"><span>🔋 ENERJİ · IŞIK / SENSÖR</span><b id="enerji-yazi">100%</b></div>
       <div class="bar sari"><i id="enerji-bar"></i></div>
     </div>
-    <div class="limit" id="limit-yazi">🚧 GÖVDE SINIRI · 200 m</div>
+    <div class="limit" id="limit-yazi">🚧 GÖVDE SINIRI · 9.000 m</div>
   </aside>
 
   <aside id="radar-kutu">
     <canvas id="radar" width="150" height="240"></canvas>
-    <div class="radar-alt"><span id="sonar-durum">SONAR HAZIR</span></div>
+    <div class="radar-alt"><span id="sonar-durum">SENSÖR KAPALI</span></div>
+    <div class="hedef yok" id="hedef-kutu">
+      <span>HEDEF CANLI</span>
+      <b id="hedef-ad">sensör kapalı</b>
+      <i id="hedef-mesafe">Q · sensörü aç</i>
+    </div>
   </aside>
 
   <section id="gorev-kutu">
@@ -65,9 +70,10 @@
       <span id="gorev-sayac">0 / 3</span>
     </div>
     <ul id="gorev-liste"></ul>
+    <div class="gorev-ipucu" id="gorev-ipucu">Q — sensörü aç, canlıları bul.</div>
   </section>
 
-  <div id="tarama"><div class="tarama-halka"><i></i></div><span>TARANIYOR…</span></div>
+  <div id="tarama"><div class="tarama-halka"><i></i></div><span>ÖRNEK ALINIYOR…</span></div>
   <div id="toast"></div>
 
   <footer id="kontroller">
@@ -89,16 +95,16 @@
     </div>
 
     <div class="aksiyon-grup">
-      <button class="aksiyon" data-act="projektor" id="proj-btn"><b>F</b><span>Projektör</span></button>
-      <button class="aksiyon" data-act="sonar" id="sonar-btn"><b>Boşluk</b><span>Sonar</span></button>
-      <button class="aksiyon vurgu" data-act="tara" id="tara-btn"><b>E</b><span>Tara</span></button>
+      <button class="aksiyon" data-act="projektor" id="proj-btn"><b>F</b><span>Işık</span></button>
+      <button class="aksiyon" data-act="sensor" id="sensor-btn"><b>Q</b><span>Sensör</span></button>
+      <button class="aksiyon vurgu" data-act="kol" id="kol-btn"><b>R</b><span>Robot kolu</span></button>
     </div>
 
     <div class="klavye">
       <span>W A S D · hareket</span>
       <span>Sürükle · etrafına bak</span>
-      <span>F · projektör · Boşluk · sonar</span>
-      <span>E · tara</span>
+      <span>F · ışık · Q · sensör</span>
+      <span>R · robot kolu</span>
     </div>
   </footer>
 
