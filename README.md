@@ -52,12 +52,21 @@ Harici CDN ya da görsel dosya yoktur; tüm 3B sahne, modeller ve dokular kodla
 
 ## Yayın
 
-Oyun canlıda: <https://batiskaf-derin-deniz-kesfi-d8yj9x.freebuff.site>
+Oyun canlıda:
 
-Statik çıktı Freebuff Sites'ta yayınlanır; `sites.deploy.json` manifesti
-`dist/` klasörünü `sites.worker.js` üzerinden sunar. Güncelleme için:
+- GitHub Pages: <https://bilfen.github.io/batiskaf-derin-deniz-kesfi/>
+- Freebuff Sites: <https://batiskaf-derin-deniz-kesfi-d8yj9x.freebuff.site>
+
+GitHub deposu: <https://github.com/bilfen/batiskaf-derin-deniz-kesfi>
+(`main` = kaynak kod, `gh-pages` = derlenmiş `dist/` çıktısı).
+
+Güncelleme için:
 
 ```bash
 bun run build
-# ardından sites.deploy.json manifestiyle yeniden dağıtım
+git push origin main
+# dist/ içeriğini gh-pages dalına gönder (GitHub Pages oradan yayınlar)
 ```
+
+Freebuff Sites tarafında ise `sites.deploy.json` manifesti `dist/` klasörünü
+`sites.worker.js` üzerinden sunar; yeniden dağıtım aynı manifestle yapılır.
