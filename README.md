@@ -49,3 +49,15 @@ bun run build   # dist/
 
 Harici CDN ya da görsel dosya yoktur; tüm 3B sahne, modeller ve dokular kodla
 üretilir (okulda çevrimdışı çalışır).
+
+## Yayın
+
+Oyun canlıda: <https://batiskaf-derin-deniz-kesfi-d8yj9x.freebuff.site>
+
+Statik çıktı Freebuff Sites'ta yayınlanır; `sites.deploy.json` manifesti
+`dist/` klasörünü `sites.worker.js` üzerinden sunar. Güncelleme için:
+
+```bash
+bun run build
+# ardından sites.deploy.json manifestiyle yeniden dağıtım
+```
