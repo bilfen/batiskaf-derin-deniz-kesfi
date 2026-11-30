@@ -8,7 +8,12 @@ import { BOLGELER, CANLILAR, TOPLAM_CANLI, bolgeCanlilari } from './canlilar.js'
 
 const KIRILMA_D = [0, 200, 1000, 4000, 6000, 11000];
 const KIRILMA_Y = [0, -50, -100, -152, -204, -260];
-const SINIRLAR = [200, 1000, 4000, 6000, 11000];
+// Gövde uyarı derinliği: inme engeli yoktur, okyanusun dibine (11.000 m) kadar
+// her zaman inilebilir. Sınırın altında gövde yavaşça zorlanır ve uyarır;
+// tamamlanan her bölge gövdeyi güçlendirip bu uyarıyı derinleştirir.
+const SINIRLAR = [9000, 9500, 10000, 10500, 11000];
+const YAKIN_DX = 10; // robot kolunun uzanabildiği yatay mesafe (sahne birimi)
+const YAKIN_DY = 8;  // robot kolunun uzanabildiği dikey mesafe
 const ANAHTAR = 'batiskaf-kayit-v2';
 
 const kirp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -59,9 +64,12 @@ const S = {
   dayanim: 100,
   enerji: 100,
   projektor: true,
-  tarama: null,
-  sonarBitis: 0,
-  sonarHazir: 0,
+  sensor: false,
+  sensorPing: 0,
+  ornek: null,
+  kol: null,
+  hedef: null,
+  menzilSon: null,
   kayitli: [],
   yildiz: {},
   bolgeTamam: [],
@@ -140,9 +148,9 @@ window.addEventListener('keydown', (e) => {
   if (!S.basladi) return;
   if (TUS_HARITA[e.code]) { tuslar.add(TUS_HARITA[e.code]); e.preventDefault(); return; }
   if (e.code === 'KeyF') { e.preventDefault(); projektorDegistir(); return; }
-  if (e.code === 'Space') { e.preventDefault(); sonarCalistir(); return; }
-  if (e.code === 'KeyE') { e.preventDefault(); taramaBaslat(); return; }
-  if (e.code === 'Escape' && S.tarama) taramaIptal();
+  if (e.code === 'KeyQ') { e.preventDefault(); sensorDegistir(); return; }
+  if (e.code === 'KeyR') { e.preventDefault(); kolIndir(); return; }
+  if (e.code === 'Escape' && S.ornek) ornekIptal();
 });
 window.addEventListener('keyup', (e) => {
   if (TUS_HARITA[e.code]) tuslar.delete(TUS_HARITA[e.code]);
@@ -217,8 +225,8 @@ overlayEl.addEventListener('click', (e) => {
 document.querySelector('[data-act="defter"]').addEventListener('click', defterAc);
 document.querySelector('[data-act="yardim"]').addEventListener('click', yardimAc);
 document.getElementById('proj-btn').addEventListener('click', projektorDegistir);
-document.getElementById('sonar-btn').addEventListener('click', sonarCalistir);
-document.getElementById('tara-btn').addEventListener('click', taramaBaslat);
+document.getElementById('sensor-btn').addEventListener('click', sensorDegistir);
+document.getElementById('kol-btn').addEventListener('click', kolIndir);
 
 /* -------------------------------------------------------------------- eylemler */
 function projektorDegistir() {
@@ -229,52 +237,95 @@ function projektorDegistir() {
   }
   S.projektor = !S.projektor;
   document.getElementById('proj-btn').classList.toggle('acik', S.projektor);
-  toast(S.projektor ? 'Projektör açık — ışığınla etrafı aydınlat.' : 'Projektör kapalı — enerji doluyor.', 1600);
+  toast(S.projektor ? 'Işık açık — derinlikler aydınlandı.' : 'Işık kapalı — enerji doluyor.', 1600);
 }
 
-function sonarCalistir() {
+function sensorDegistir() {
   if (!S.basladi) return;
-  const simdi = performance.now();
-  if (simdi < S.sonarHazir) return;
-  if (S.enerji < 9) { toast('Sonar için enerji yok. Biraz bekle.'); return; }
-  S.enerji -= 9;
-  S.sonarHazir = simdi + 1200;
-  S.sonarBitis = simdi + 7000;
-  D.sonarDalga(S.x, S.y);
-  toast('Sonar gönderildi! Yakındaki canlılar işaretlendi.', 2200);
+  if (!S.sensor && S.enerji < 4) {
+    toast('Sensör için enerji yok. Işığı kapatıp biraz bekle.');
+    return;
+  }
+  S.sensor = !S.sensor;
+  document.getElementById('sensor-btn').classList.toggle('acik', S.sensor);
+  if (S.sensor) {
+    S.sensorPing = performance.now() + 2400;
+    D.sonarDalga(S.x, S.y);
+    toast('Sensör açık: yakındaki canlıları etiketler. Radar ve hedef okuyla takip et.', 3200);
+  } else {
+    toast('Sensör kapalı — enerji doluyor.', 1500);
+  }
+  hudGuncelle(true);
 }
 
-function enYakinCanli() {
+/* ------------------------------------------------------------ hedef ve menzil */
+function hedefBul() {
   let en = null;
-  let mesafe = Infinity;
+  let enIyi = Infinity;
   for (const c of CANLILAR) {
-    const kayit = YERLESIK.get(c.id);
-    if (!kayit || kayitliMi(c.id)) continue;
-    const dx = Math.abs(kayit.taban.x - S.x);
-    const dy = Math.abs(kayit.taban.y - S.y);
-    const d = dx * 1.0 + dy * 1.6;
-    if (dx < 8 && dy < 5.5 && d < mesafe) { mesafe = d; en = c; }
+    if (kayitliMi(c.id)) continue;
+    const k = YERLESIK.get(c.id);
+    if (!k) continue;
+    const dx = Math.abs(k.taban.x - S.x);
+    const dy = Math.abs(k.taban.y - S.y);
+    if (dx > (S.sensor ? 26 : 14) || dy > (S.sensor ? 20 : 11)) continue;
+    const puan = dx * 0.9 + dy * 1.1;
+    if (puan < enIyi) { enIyi = puan; en = c; }
   }
   return en;
 }
 
-function taramaBaslat() {
-  if (!S.basladi || S.tarama) return;
-  const canli = enYakinCanli();
+function menzildeMi(c) {
+  const k = YERLESIK.get(c.id);
+  if (!k) return false;
+  return Math.abs(k.taban.x - S.x) <= YAKIN_DX && Math.abs(k.taban.y - S.y) <= YAKIN_DY;
+}
+
+const mesafeMetre = (c) => Math.round(Math.abs(c.derinlik - S.derinlik));
+
+function yonMetni(c) {
+  const k = YERLESIK.get(c.id);
+  if (!k) return '';
+  const dy = k.taban.y - S.y;
+  const dx = k.taban.x - S.x;
+  const dikey = Math.abs(dy) < 2 ? '' : (dy > 0 ? '▲ yukarı' : '▼ aşağı');
+  const yatay = Math.abs(dx) < 2.2 ? '' : (dx > 0 ? '▶ sağ' : '◀ sol');
+  return [dikey, yatay].filter(Boolean).join(' · ') || 'tam karşında';
+}
+
+function kolIndir() {
+  if (!S.basladi || S.ornek) return;
+  const canli = hedefBul();
+
   if (!canli) {
-    toast('Yakında canlı yok. Boşluk ile sonar gönder, canlıları bul.');
+    S.kol = { t: 0, sure: 1 };
+    toast('Robot kolu boşluğa uzandı. Q ile sensörü aç, canlıyı bul ve yanına yaklaş.', 3000);
+    return;
+  }
+  if (!menzildeMi(canli)) {
+    S.kol = { t: 0, sure: 0.9 };
+    toast(`${canli.ad} ${mesafeMetre(canli)} m ${yonMetni(canli)} — önce yaklaş.`, 2600);
     return;
   }
   if (!S.projektor) {
-    toast('Önce projektörü aç (F), sonra tara.');
+    S.kol = { t: 0, sure: 0.8 };
+    toast('Karanlıkta örnek alamazsın: önce ışığı aç (F).', 2800);
     return;
   }
-  S.tarama = { canli, t: 0, sure: 1.25 };
+  if (S.enerji < 4) {
+    toast('Robot kolu için enerji yok. Işığı kapat, enerji dolsun.');
+    return;
+  }
+
+  S.enerji -= 4;
+  S.ornek = { canli, t: 0, sure: 1.4 };
   taramaEl.classList.add('goster');
+  taramaEl.style.setProperty('--p', '0');
+  toast(`Robot kolu uzanıyor: ${canli.ad}`, 1400);
 }
 
-function taramaIptal() {
-  S.tarama = null;
+function ornekIptal() {
+  S.ornek = null;
   taramaEl.classList.remove('goster');
   taramaEl.style.setProperty('--p', '0');
 }
@@ -361,14 +412,14 @@ function bolgeKontrol(no) {
       <h2>${BOLGELER[no - 1].ad}</h2>
       <p>${liste.length} canlının hepsini taradın ve kaydettin.</p>
       <div class="govde-kutu">
-        <span>GÖVDE GÜÇLENDİRİLDİ</span>
+        <span>GÖVDE DAHA DAYANIKLI</span>
         <b>${yeniSinir.toLocaleString('tr-TR')} m</b>
-        <i>Artık daha derine inebilirsin. Gövde dayanımı azalırsa ▲ ile yukarı çık.</i>
+        <i>Bu derinliğe kadar gövde zorlanmaz. Her zaman daha derine inebilirsin; yalnızca basınç uyarısı artar.</i>
       </div>
-      <button class="btn" data-act="kapat">Daha derine in</button>
+      <button class="btn" data-act="kapat">Keşfe devam et</button>
     </div>
   `);
-  toast(`Gövden güçlendi! Yeni sınır: ${yeniSinir.toLocaleString('tr-TR')} m`, 3600);
+  toast(`Gövden güçlendi! ${yeniSinir.toLocaleString('tr-TR')} m'ye kadar gövde zorlanmaz.`, 3600);
 }
 
 /* ---------------------------------------------------------------------- defter */
@@ -491,8 +542,15 @@ function sifirla() {
   S.bakisHedef = 0;
   S.egim = 0;
   S.egimHedef = 0;
-  S.tarama = null;
+  S.sensor = false;
+  S.ornek = null;
+  S.kol = null;
+  S.hedef = null;
+  S.menzilSon = null;
+  document.getElementById('sensor-btn').classList.remove('acik');
   taramaEl.classList.remove('goster');
+  document.getElementById('proj-btn').classList.add('acik');
+  S.projektor = true;
   kaydet();
   hudGuncelle();
   gorevGuncelle();
@@ -505,22 +563,23 @@ function yardimAc() {
   modal(`
     <div class="yardim">
       <span class="rozet">NASIL OYNANIR?</span>
-      <h2>Batiskafı sür, derinleri keşfet</h2>
+      <h2>Üç aletle derinleri keşfet</h2>
       <ul class="yardim-liste">
         <li><b>▲ ▼</b> · yüksel, derine in</li>
         <li><b>◀ ▶</b> · sağa, sola git</li>
         <li><b>Fareyle sürükle</b> · etrafına bak (ya da ↺ ↻ düğmeleri)</li>
-        <li><b>F</b> · projektörü aç / kapat</li>
-        <li><b>Boşluk</b> · sonar: yakındaki canlıları gösterir</li>
-        <li><b>E</b> · yakındaki canlıyı tara ve deftere yaz</li>
+        <li><b>Q</b> · sensörü aç / kapat: yakındaki canlıları etiketler</li>
+        <li><b>F</b> · ışığı aç / kapat</li>
+        <li><b>R</b> · robot kolunu indir: menzildeki canlıdan örnek al</li>
       </ul>
       <div class="yardim-not">
-        <b>Karanlık:</b> Derine indikçe su kararır. Canlıları görmek için
-        projektörünü aç.<br />
-        <b>Basınç:</b> Çok derine inersen gövde zorlanır. ▲ ile biraz yukarı
-        çık, gövde kendini onarır.<br />
-        <b>Görev:</b> Bir bölgedeki bütün canlıları tarayınca gövden güçlenir
-        ve daha derine inebilirsin.
+        <b>Görev:</b> Sensörle canlıyı bul, yanına yaklaş, ışığını aç ve robot
+        koluyla örnek al. Soruyu doğru yanıtlayınca canlı keşif defterine yazılır.<br />
+        <b>Karanlık:</b> 200 metreden sonra güneş ışığı kalmaz; görnek için
+        ışığını aç.<br />
+        <b>Basınç:</b> Her gövde seviyesinin güvenli bir derinliği var. Sınırı
+        geçersen gövde zorlanır ve otomatik olarak güvenli derinliğe çıkarsın.
+        Bölgedeki canlıları kaydettikçe gövden güçlenir, sınır derinleşir.
       </div>
       <button class="btn" data-act="kapat">Anladım</button>
     </div>
@@ -534,9 +593,10 @@ function girisEkrani() {
       <h1>BATISKAF</h1>
       <p class="alt-baslik">Derin Deniz Keşfi</p>
       <p class="giris-metin">
-        Batiskafınla denizin derinliklerine ineceksin. Su karardıkça projektörünü
-        aç, canlıları bul ve tara. Her canlı seni küçük bir soruyla bekliyor.
-        Etrafına bakmak için denizi fareyle sürükleyebilirsin.
+        Batiskafınla denizin derinliklerine ineceksin. Sensörünle canlıyı bul (Q),
+        ışığınla aydınlat (F), robot koluyla örnek al (R). Menzildeki canlı için
+        hedef oku ve radar sana yol gösterir. Bölgedeki her canlıyı kaydettikçe
+        gövden güçlenir, daha derine inersin.
       </p>
       <div class="giris-kutular">
         <div><b>5</b><span>bölge</span></div>
@@ -544,7 +604,7 @@ function girisEkrani() {
         <div><b>11 km</b><span>en derin nokta</span></div>
       </div>
       <button class="btn buyuk" data-act="basla">KEŞFE BAŞLA</button>
-      <p class="giris-not">W A S D · hareket &nbsp;|&nbsp; Sürükle · etrafına bak &nbsp;|&nbsp; F · projektör &nbsp;|&nbsp; Boşluk · sonar &nbsp;|&nbsp; E · tara</p>
+      <p class="giris-not">W A S D · hareket &nbsp;|&nbsp; Sürükle · etrafına bak &nbsp;|&nbsp; Q · sensör &nbsp;|&nbsp; F · ışık &nbsp;|&nbsp; R · robot kolu</p>
     </div>
   `);
 }
@@ -568,7 +628,27 @@ const el = {
   gorevSayac: document.getElementById('gorev-sayac'),
   gorevListe: document.getElementById('gorev-liste'),
   sonarDurum: document.getElementById('sonar-durum'),
+  hedefKutu: document.getElementById('hedef-kutu'),
+  hedefAd: document.getElementById('hedef-ad'),
+  hedefMesafe: document.getElementById('hedef-mesafe'),
+  ipucu: document.getElementById('gorev-ipucu'),
 };
+
+function ipucuMetni() {
+  if (!S.basladi) return 'Keşfe başlamak için "KEŞFE BAŞLA"ya bas.';
+  if (S.ornek) return 'Robot kolu örnek alıyor… birazdan mini soru gelecek.';
+  const c = S.hedef;
+  if (!c) {
+    if (!S.sensor) return 'Q — sensörü aç, canlıları bul.🔎';
+    return 'Yakında canlı yok: bölgede aşağı-yukarı süz ya da sağa-sola git.';
+  }
+  if (menzildeMi(c)) {
+    return S.projektor
+      ? `Menzilde: ${c.ad}. R — robot kolunu indir.`
+      : `Menzilde: ${c.ad}. Işığı aç (F), sonra R.`;
+  }
+  return `Hedef: ${c.ad} · ${mesafeMetre(c)} m ${yonMetni(c)}`;
+}
 
 let sonHud = 0;
 function hudGuncelle(zorla = false) {
@@ -590,14 +670,24 @@ function hudGuncelle(zorla = false) {
   el.govdeBar.classList.toggle('alarm', S.dayanim < 45);
   el.enerjiYazi.textContent = `${Math.round(S.enerji)}%`;
   el.enerjiBar.style.width = `${S.enerji}%`;
-  el.limit.textContent = `GÖVDE SINIRI · ${sinir.toLocaleString('tr-TR')} m`;
-  el.limit.classList.toggle('alarm', d > sinir - 10);
+  el.limit.textContent = `🚧 GÖVDE SINIRI · ${sinir.toLocaleString('tr-TR')} m`;
+  el.limit.classList.toggle('alarm', d > sinir - 100);
 
   el.bolgeRozet.textContent = `BÖLGE ${bolge.no}`;
   el.bolgeAd.textContent = bolge.ad;
   el.bolgeDerin.textContent = `${bolge.derin[0].toLocaleString('tr-TR')} – ${bolge.derin[1].toLocaleString('tr-TR')} m`;
   document.documentElement.style.setProperty('--bolge-renk', bolge.renk);
   el.yildiz.textContent = String(yildizToplam());
+
+  const hedef = S.hedef;
+  const menzil = !!hedef && menzildeMi(hedef);
+  el.hedefKutu.classList.toggle('menzil', menzil);
+  el.hedefKutu.classList.toggle('yok', !hedef);
+  el.hedefAd.textContent = hedef ? hedef.ad : (S.sensor ? 'canlı yok' : 'sensör kapalı');
+  el.hedefMesafe.textContent = hedef
+    ? (menzil ? 'MENZİLDE · R ile örnek al' : `${mesafeMetre(hedef)} m · ${yonMetni(hedef)}`)
+    : (S.sensor ? 'bölgede aşağı-yukarı süz' : 'Q · sensörü aç');
+  el.ipucu.textContent = ipucuMetni();
 }
 
 function gorevGuncelle() {
@@ -648,15 +738,19 @@ function radarCiz() {
   const derinY = (d) => kirp((d - ust) / Math.max(1, alt - ust), 0, 1) * (h - 26) + 13;
   const yatay = (x) => kirp((x + 24) / 48, 0, 1) * (w - 24) + 12;
 
-  const sonarAcik = performance.now() < S.sonarBitis;
+  const sensorAcik = S.sensor;
+  const hedefId = S.hedef ? S.hedef.id : null;
+  const gx = yatay(S.x);
+  const gy = derinY(S.derinlik);
 
   bolgeCanlilari(b.no).forEach((c) => {
     const k = YERLESIK.get(c.id);
     if (!k) return;
     const acik = kayitliMi(c.id);
-    if (!acik && !sonarAcik) return;
+    if (!acik && !sensorAcik) return;
     const x = yatay(k.taban.x);
     const y = derinY(c.derinlik);
+    const hedefMi = c.id === hedefId;
     if (acik) {
       rctx.fillStyle = '#6ef0ff';
       rctx.beginPath();
@@ -668,17 +762,26 @@ function radarCiz() {
       rctx.stroke();
     } else {
       const p = 0.5 + Math.sin(performance.now() / 260) * 0.5;
-      rctx.strokeStyle = `rgba(255,255,255,${0.35 + p * 0.5})`;
-      rctx.lineWidth = 1.4;
+      rctx.strokeStyle = hedefMi
+        ? `rgba(255,209,102,${0.55 + p * 0.45})`
+        : `rgba(255,255,255,${0.35 + p * 0.5})`;
+      rctx.lineWidth = hedefMi ? 2 : 1.4;
       rctx.beginPath();
-      rctx.arc(x, y, 5, 0, Math.PI * 2);
+      rctx.arc(x, y, hedefMi ? 7 : 5, 0, Math.PI * 2);
       rctx.stroke();
+      if (hedefMi) {
+        rctx.setLineDash([2, 3]);
+        rctx.strokeStyle = 'rgba(255,209,102,0.5)';
+        rctx.beginPath();
+        rctx.moveTo(x, y);
+        rctx.lineTo(gx, gy);
+        rctx.stroke();
+        rctx.setLineDash([]);
+      }
     }
   });
 
   // batiskaf
-  const gx = yatay(S.x);
-  const gy = derinY(S.derinlik);
   rctx.fillStyle = '#ffd166';
   rctx.beginPath();
   rctx.moveTo(gx, gy - 6);
@@ -692,8 +795,8 @@ function radarCiz() {
   rctx.fillText(`${Math.round(ust)} m`, 4, 10);
   rctx.fillText(`${Math.round(alt)} m`, 4, h - 4);
 
-  el.sonarDurum.textContent = sonarAcik ? 'SONAR AKTİF' : 'SONAR HAZIR';
-  el.sonarDurum.classList.toggle('aktif', sonarAcik);
+  el.sonarDurum.textContent = sensorAcik ? 'SENSÖR AÇIK' : 'SENSÖR KAPALI';
+  el.sonarDurum.classList.toggle('aktif', sensorAcik);
 }
 
 /* ---------------------------------------------------------------------- döngü */
@@ -713,8 +816,8 @@ function hareket(dt) {
   if (tuslar.has('yukari')) vy += 1;
   if (tuslar.has('asagi')) vy -= 1;
 
-  const hizYatay = 10;
-  const hizDikey = 7.5;
+  const hizYatay = 11;
+  const hizDikey = 6.2;
 
   S.x = kirp(S.x + vx * hizYatay * dt, -24, 24);
   S.y = kirp(S.y + vy * hizDikey * dt, -260, 0);
@@ -725,35 +828,42 @@ function hareket(dt) {
 
   S.derinlik = yToDerinlik(S.y);
 
-  // basınç sınırı
+  // basınç: inme engeli yok; uyarı derinliğinin altında gövde zorlanır
   const sinir = SINIRLAR[S.govde - 1];
-  const enFazlaY = derinlikToY(Math.min(11000, sinir + 45));
-  if (S.y < enFazlaY) S.y = enFazlaY;
 
   if (S.derinlik > sinir) {
-    S.dayanim -= dt * 16;
+    S.dayanim -= dt * (1.6 + ((S.derinlik - sinir) / 2000) * 4);
     const simdi = performance.now();
-    if (simdi - S.sonUyari > 2600) {
+    if (simdi - S.sonUyari > 5000) {
       S.sonUyari = simdi;
-      toast(`Çok derindesin! ${sinir.toLocaleString('tr-TR')} m sınırını geçtin — ▲ ile yukarı çık.`, 2400);
+      toast(`Basınç çok yüksek! Gövde zorlanıyor — ${sinir.toLocaleString('tr-TR')} m üstünde gövde rahat. ▲ ile biraz yukarı çıkabilirsin.`, 3200);
     }
     if (S.dayanim <= 0) {
       S.dayanim = 100;
-      S.y = derinlikToY(Math.max(0, sinir - 40));
-      S.derinlik = yToDerinlik(S.y);
-      toast('Gövde kendini korudu: güvenli derinliğe döndün.', 3600);
+      toast('Gövde kendini onardı! Çok derinlerde basınç yüksek: ışığını kıs, dikkatli in.', 3600);
     }
-  } else if (S.derinlik < sinir - 15) {
+  } else {
     S.dayanim = Math.min(100, S.dayanim + dt * 14);
   }
 
-  // enerji
-  const tuketim = (S.projektor ? 3.1 : 0);
-  S.enerji = kirp(S.enerji - tuketim * dt + (S.projektor ? 0 : 1.6 * dt), 0, 100);
+  // enerji: ışık + sensör tüketir, ikisi de kapalıyken dolar
+  const tuketim = (S.projektor ? 2.6 : 0) + (S.sensor ? 1.5 : 0);
+  S.enerji = kirp(S.enerji - tuketim * dt + (tuketim === 0 ? 2.6 * dt : 0), 0, 100);
   if (S.projektor && S.enerji <= 0) {
     S.projektor = false;
     document.getElementById('proj-btn').classList.remove('acik');
-    toast('Projektörün enerjisi bitti. Enerji dolunca F ile tekrar aç.', 3000);
+    toast('Işık enerjisi bitti. Enerji dolunca F ile tekrar aç.', 3000);
+  }
+  if (S.sensor && S.enerji <= 0) {
+    S.sensor = false;
+    document.getElementById('sensor-btn').classList.remove('acik');
+    toast('Sensör enerjisi bitti. Enerji dolunca Q ile tekrar aç.', 3000);
+  }
+
+  // sensör açıkken düzenli ping: dalga + radar işaretleri
+  if (S.sensor) {
+    const simdi = performance.now();
+    if (simdi > S.sensorPing) { S.sensorPing = simdi + 2600; D.sonarDalga(S.x, S.y); }
   }
 
   // yeni bölge bildirimi
@@ -764,21 +874,38 @@ function hareket(dt) {
     if (S.basladi && !S.duraklat) toast(`BÖLGE ${yeniBolge} · ${BOLGELER[yeniBolge - 1].ad} — burada ${bolgeCanlilari(yeniBolge).length} canlı var.`, 4200);
   }
 
-  // tarama ilerlemesi
-  if (S.tarama) {
-    const k = YERLESIK.get(S.tarama.canli.id);
+  // hedef canlı: sensörle bulunur, menzile girince bildirilir
+  S.hedef = hedefBul();
+  if (S.hedef && menzildeMi(S.hedef)) {
+    if (S.menzilSon !== S.hedef.id) {
+      S.menzilSon = S.hedef.id;
+      toast(`Menzilde: ${S.hedef.ad}. ${S.projektor ? 'R — robot kolunu indir.' : 'Önce ışığı aç (F).'}`, 3400);
+    }
+  } else if (S.menzilSon) {
+    S.menzilSon = null;
+  }
+
+  // robot kolu boşa uzandığında kısa bir uzanıp geri çekilir
+  if (S.kol) {
+    S.kol.t += dt;
+    if (S.kol.t >= S.kol.sure) S.kol = null;
+  }
+
+  // robot kolu örnek alıyor
+  if (S.ornek) {
+    const k = YERLESIK.get(S.ornek.canli.id);
     const dx = Math.abs(k.taban.x - S.x);
     const dy = Math.abs(k.taban.y - S.y);
-    if (dx > 11 || dy > 8) {
-      taramaIptal();
-      toast('Canlı uzaklaştı. Biraz yaklaş ve yeniden tara.');
+    if (dx > 15 || dy > 11 || !S.projektor) {
+      ornekIptal();
+      toast('Canlı menzilden çıktı. Yaklaş ve yeniden R’ye bas.');
     } else {
-      S.tarama.t += dt;
-      const p = kirp(S.tarama.t / S.tarama.sure, 0, 1);
+      S.ornek.t += dt;
+      const p = kirp(S.ornek.t / S.ornek.sure, 0, 1);
       taramaEl.style.setProperty('--p', String(p));
       if (p >= 1) {
-        const canli = S.tarama.canli;
-        taramaIptal();
+        const canli = S.ornek.canli;
+        ornekIptal();
         soruSor(canli, 1);
       }
     }
@@ -798,15 +925,21 @@ function dongu() {
   if (simdi - sonGorev > 400) { sonGorev = simdi; gorevGuncelle(); }
 
   const bolge = BOLGELER[bolgeNo(S.derinlik) - 1];
-  const sonarAcik = simdi < S.sonarBitis;
 
   CANLILAR.forEach((c) => {
     const k = YERLESIK.get(c.id);
     if (!k) return;
     const dx = Math.abs(k.taban.x - S.x);
     const dy = Math.abs(k.taban.y - S.y);
-    k.gorunur = dx < 20 && dy < 12 && (kayitliMi(c.id) || sonarAcik);
+    // Sensör açıkken etiketler uzaktan görünür; ışık açıkken yakından.
+    const menzil = S.sensor ? 46 : 24;
+    const yakin = dx < menzil && dy < menzil * 0.8;
+    k.gorunur = yakin && (kayitliMi(c.id) || S.sensor || S.projektor);
   });
+
+  let kolP = 0;
+  if (S.ornek) kolP = kirp(S.ornek.t / 0.55, 0, 1);
+  else if (S.kol) kolP = Math.sin(kirp(S.kol.t / S.kol.sure, 0, 1) * Math.PI);
 
   D.guncelle(dt, {
     x: S.x,
@@ -815,8 +948,9 @@ function dongu() {
     su: bolge.su,
     renk: bolge.renk,
     projektor: S.projektor,
-    tarama: !!S.tarama,
-    taramaId: S.tarama ? S.tarama.canli.id : null,
+    ornek: !!S.ornek,
+    ornekId: S.ornek ? S.ornek.canli.id : null,
+    kol: kolP,
     hiz: S.hiz,
     yatis: S.yatis,
     donus: S.donus,
@@ -836,5 +970,6 @@ if (S.kayitli.length > 0) {
 hudGuncelle(true);
 gorevGuncelle();
 document.getElementById('proj-btn').classList.add('acik');
+document.getElementById('sensor-btn').classList.remove('acik');
 girisEkrani();
 dongu();

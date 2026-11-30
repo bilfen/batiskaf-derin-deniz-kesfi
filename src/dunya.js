@@ -881,6 +881,11 @@ function batiskafYap() {
   mengene.position.set(0, -1.35, -0.95);
   mengene.rotation.x = Math.PI / 2;
   kol.add(mengene);
+
+  // Robot kolunun ucundaki küçük lamba: örnek alırken yanar.
+  const kolIsik = new THREE.PointLight(0xfff2c0, 0, 6, 2);
+  kolIsik.position.set(0, -1.4, -1.1);
+  kol.add(kolIsik);
   g.add(kol);
 
   const taramaHalkasi = new THREE.Mesh(
@@ -890,7 +895,7 @@ function batiskafYap() {
   taramaHalkasi.position.z = -0.4;
   g.add(taramaHalkasi);
 
-  g.userData = { pervaneler, projektorler, isik, huzme, taramaHalkasi };
+  g.userData = { pervaneler, projektorler, isik, huzme, taramaHalkasi, kol, mengene, kolIsik };
   return g;
 }
 
@@ -1257,9 +1262,17 @@ export function dunyaKur(kap) {
 
     u.pervaneler.forEach((p, i) => { p.rotation.z -= dt * (s.hiz || 0) * 6 * (i ? -1 : 1); });
 
+    // robot kolu: uzanır, menzildeki canlıya doğru açılır, sonra geri çekilir
+    const kp = s.kol || 0;
+    u.kol.position.z = -0.9 - kp * 2.2;
+    u.kol.position.y = -1.5 - kp * 0.45;
+    u.kol.rotation.x = kp * 0.18;
+    u.kolIsik.intensity = kp * 2.6;
+    u.mengene.scale.setScalar(1 + Math.sin(kp * Math.PI) * 0.55);
+
     // tarama halkası
     const th = u.taramaHalkasi;
-    if (s.tarama) {
+    if (s.ornek) {
       th.material.opacity = 0.55 + Math.sin(zaman * 9) * 0.25;
       th.scale.setScalar(1 + Math.sin(zaman * 5) * 0.06);
       th.rotation.z += dt * 1.6;
@@ -1303,7 +1316,7 @@ export function dunyaKur(kap) {
       // Tarama sırasında canlı batiskafın tam arkasında kalıyorsa yana kaydır:
       // böylece hizalı olsa bile gövde onu örtmez. Tarama ölçümü taban.x ile yapılır.
       const dx = c.taban.x - s.x;
-      const hedefKay = s.taramaId === c.tanim.id
+      const hedefKay = s.ornekId === c.tanim.id
         ? kirp(1 - Math.abs(dx) / 5, 0, 1) * 5.2
         : 0;
       c.kaydir = lerp(c.kaydir, hedefKay, 1 - Math.exp(-dt * 5));

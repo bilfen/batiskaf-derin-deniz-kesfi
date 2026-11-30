@@ -1,9 +1,10 @@
 # Batiskaf · Derin Deniz Keşfi
 
 2. sınıf **Coding · Dijital Batiskaf Tasarımı** haftası için 3B keşif oyunu.
-Öğrenci bir batiskafı kullanır, derinlere indikçe artan basınçla ve karanlıkla
-baş eder, projektör ve sonarla deniz canlılarını bulur, tarayıp keşif defterine
-kaydeder ve her canlıda dersin mini sorusuyla bilgisini pekiştirir.
+Öğrenci bir batiskafı kullanır, okyanusun en derin noktasına (11.000 m) kadar
+iner; derinlere indikçe artan karanlıkla ve basınçla baş eder. Sensörle canlıları
+bulur, ışığıyla aydınlatır, robot koluyla örnek alır; her canlıda dersin mini
+sorusuyla bilgisini pekiştirir.
 
 ## Neler var?
 
@@ -21,14 +22,19 @@ yerleşimden alındı: sitedeki her canlının konumu ölçülüp derinliğe çe
 
 ## Oyun mekaniği
 
-- **Basınç:** Derinlik arttıkça atmosfer basıncı yükselir. Gövde sınırı aşılırsa
-  gövde dayanımı düşer; güvenli derinliğe dönünce onarılır.
-- **Karanlık:** 200 metreden sonra güneş ışığı kalmaz. Projektör (F) ve canlıların
+- **Derinlik:** İniş engeli yoktur; 0–11.000 m arasında her zaman serbestçe
+  inilip çıkılabilir. Alacakaranlık (200–1.000 m) ve sonrası oyunun ana sahnesidir.
+- **Basınç:** Her 10 metrede basınç yaklaşık 1 atmosfer artar. Gövde sınırının
+  (9.000 m) altında gövde dayanımı yavaşça düşer ve uyarı gelir; gövde kendini
+  onarır, oyuncu hiçbir zaman yüzeye geri atılmaz.
+- **Karanlık:** 200 metreden sonra güneş ışığı kalmaz. Işık (F) ve canlıların
   biyolüminesans ışığı tek kaynaktır.
-- **Sensör:** Sonar (Boşluk) dalgası yakındaki canlıları radarda işaretler.
-- **Tarama:** Yakındaki canlıyı E ile tara; tarama bitince mini soru gelir.
-- **İlerleme:** Bir bölgedeki tüm canlılar kaydedilince gövde güçlenir ve daha
-  derine inme sınırı açılır.
+- **Sensör (Q):** Yakındaki canlıları etiketler, radarda ve hedef panelinde
+  mesafe + yön gösterir.
+- **Robot kolu (R):** Menzildeki canlıya uzanıp örnek alır; örnek alınınca mini
+  soru gelir. Karanlıkta veya menzil dışında kol boşa uzanır.
+- **İlerleme:** Bir bölgedeki tüm canlılar kaydedilince gövde güçlenir ve basınç
+  uyarı derinliği bir adım derinleşir.
 - **Keşif defteri:** 15 canlının adı, derinliği ve kısa bilgisi; 24 bölüm sonunda
   indirilebilir `.txt` keşif raporu.
 - İlerleme tarayıcıda (`localStorage`) saklanır.
@@ -36,7 +42,7 @@ yerleşimden alındı: sitedeki her canlının konumu ölçülüp derinliğe çe
 ## Kullanım
 
 - `W` `S` · yüksel / derine in &nbsp;·&nbsp; `A` `D` · sağa / sola
-- `F` · projektör &nbsp;·&nbsp; `Boşluk` · sonar &nbsp;·&nbsp; `E` · tara
+- `Q` · sensör &nbsp;·&nbsp; `F` · ışık &nbsp;·&nbsp; `R` · robot kolu
 - Ekrandaki ok ve aksiyon düğmeleri de çalışır.
 
 ## Geliştirme
